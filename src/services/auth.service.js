@@ -96,7 +96,7 @@ exports.enviarCodigoVerificacao = async (email) => {
     to: email,
     subject: 'SisEve IFCE — Codigo de verificacao',
     text: 'Seu codigo de verificacao de 5 digitos no SisEve e: ' + otp + ' (valido por 10 minutos).',
-    html: '<p>Seu codigo de verificacao no <strong>SisEve</strong> e: <strong>' + otp + '</strong>.</p>'
+    html: '<p>Seu código de verificação do <strong>SisEve</strong> é: <strong>' + otp + '</strong>.</p>'
   });
   return { mensagem: 'Codigo de verificacao enviado para o e-mail informado.' };
 };
@@ -125,10 +125,10 @@ exports.registrar = async (dados) => {
   }
   const emailVerificado = await otpRepo.emailFoiVerificadoRecentemente(dados.email);
   if (process.env.REQUIRE_EMAIL_VERIFICATION === 'true' && !emailVerificado) {
-    throw new AppError('Verifique seu e-mail antes de concluir o cadastro', 400);
+    throw new AppError('Verifique seu e-mail antes de concluir o cadastro.', 400);
   }
-  if (await repo.buscaPorEmail(dados.email)) throw new AppError('E-mail ja cadastrado', 409);
-  if (await repo.buscaPorCPF(dados.cpf)) throw new AppError('CPF ja cadastrado', 409);
+  if (await repo.buscaPorEmail(dados.email)) throw new AppError('E-mail já cadastrado.', 409);
+  if (await repo.buscaPorCPF(dados.cpf)) throw new AppError('CPF já cadastrado', 409);
 
   return await repo.registrar({ ...dados, emailVerified: emailVerificado });
 };
