@@ -1,0 +1,65 @@
+CREATE TABLE IF NOT EXISTS Usuarios (
+  "id" SERIAL PRIMARY KEY,
+  "nome" VARCHAR(45) NOT NULL,
+  "email" VARCHAR(90) NOT NULL UNIQUE,
+  "senha" VARCHAR(255) NOT NULL,
+  "cpf" CHAR(11) NOT NULL,
+  "isActive" BOOLEAN NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tipo_usuario (
+  "Usuario_ID" INT REFERENCES Usuarios("id") ON DELETE CASCADE NOT NULL UNIQUE,
+  "desc" VARCHAR(45) NOT NULL,
+  "key" VARCHAR(45) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS Evento (
+  "id" SERIAL PRIMARY KEY,
+  "nome" VARCHAR(45) NOT NULL,
+  "categoria" VARCHAR(45) NOT NULL,
+  "local" VARCHAR(45) NOT NULL,
+  "descricao" TEXT,
+  "capacidade" INT NOT NULL,
+  "horario" VARCHAR(45) NOT NULL,
+  "data" VARCHAR(45) NOT NULL,
+  "statusEvent" BOOLEAN NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS gerencia_evento (
+  "Usuario_ID" INT REFERENCES Usuarios("id") ON DELETE CASCADE NOT NULL,
+  "Evento_ID" INT REFERENCES Evento("id") ON DELETE CASCADE NOT NULL,
+  "updateTime" VARCHAR(45) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS Inscricao (
+  "codInsc" SERIAL PRIMARY KEY,
+  "dataInsc" VARCHAR(45) NOT NULL,
+  "statusInsc" INT NOT NULL,
+  "Usuario_ID" INT REFERENCES Usuarios("id") ON DELETE CASCADE NOT NULL,
+  "Evento_ID" INT REFERENCES Evento("id") ON DELETE CASCADE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS Atividades (
+  "codAtv" SERIAL PRIMARY KEY,
+  "titulo" VARCHAR(45) NOT NULL,
+  "descricao" VARCHAR(255),
+  "capacidade" INT NOT NULL,
+  "Evento_ID" INT REFERENCES Evento("id") ON DELETE CASCADE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS atividade_presenca (
+  "Usuario_ID" INT REFERENCES Usuarios("id") ON DELETE CASCADE NOT NULL,
+  "Evento_ID" INT REFERENCES Evento("id") ON DELETE CASCADE NOT NULL,
+  "codAtv" INT REFERENCES Atividades("codAtv") ON DELETE CASCADE NOT NULL,
+  "etapa" VARCHAR(45) NOT NULL,
+  "isPresente" BOOLEAN NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS Certificado (
+  "codCertif" SERIAL PRIMARY KEY,
+  "dataEmissao" VARCHAR(45) NOT NULL,
+  "codAtv" INT REFERENCES Atividades("codAtv") ON DELETE CASCADE NOT NULL,
+  "codInsc" INT REFERENCES Inscricao("codInsc") ON DELETE CASCADE NOT NULL,
+  "Evento_ID" INT REFERENCES Evento("id") ON DELETE CASCADE NOT NULL,
+  "Usuario_ID" INT REFERENCES Usuarios("id") ON DELETE CASCADE NOT NULL
+);

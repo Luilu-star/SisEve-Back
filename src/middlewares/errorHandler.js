@@ -12,6 +12,9 @@ module.exports = (err, req, res, next) => {
   } else if (err.code === '22P02') {
     status = 400;
     mensagem = 'Formato de dado invalido para o banco de dados';
+  } else if (err.code === 'LIMIT_FILE_SIZE') {
+    status = 400;
+    mensagem = 'Arquivo excede o limite maximo permitido (2MB)';
   }
 
   if (err.name === 'JsonWebTokenError') {
@@ -23,7 +26,7 @@ module.exports = (err, req, res, next) => {
   }
 
   if (status === 500) {
-    console.error('[ERRO FATAL]:', err);
+    console.error('[ERRO FATAL]:', err.message);
     mensagem = process.env.NODE_ENV === 'production'
       ? 'Erro interno no servidor'
       : (err.message || 'Erro interno no servidor');
