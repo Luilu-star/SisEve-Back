@@ -1,0 +1,1428 @@
+openapi: 3.0.3
+info:
+  title: SisEve - API
+  description: |
+    Documentação da API do sistema de gerenciamento de eventos SisEve, trabalho acadêmico proposto para a disciplina de Laboratório de Desenvolvimento de Sistemas.
+
+    Autenticação:
+    As rotas protegidas utilizam JWT no formato Bearer Token.
+    
+  version: 1.1.0
+  contact:
+    name: Equipe SisEve
+
+servers:
+  - url: https://siseve-back.onrender.com/api/
+    description: Servidor Render
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    EnvelopeSucesso:
+      type: object
+      properties:
+        sucesso:
+          type: boolean
+          example: true
+        mensagem:
+          type: string
+        dados:
+          nullable: true
+        meta:
+          nullable: true
+    EnvelopeErro:
+      type: object
+      properties:
+        sucesso:
+          type: boolean
+          example: false
+        erro:
+          type: string
+        detalhes:
+          nullable: true
+    CadastroUsuario:
+      type: object
+      required:
+      - nome
+      - email
+      - senha
+      - cpf
+      - desc
+      properties:
+        nome:
+          type: string
+          minLength: 3
+          maxLength: 45
+        email:
+          type: string
+          format: email
+          maxLength: 90
+        senha:
+          type: string
+          minLength: 6
+          maxLength: 100
+        cpf:
+          type: string
+          pattern: ^[0-9]{11}$
+        desc:
+          type: string
+          enum:
+          - aluno
+          - organizador
+          - admin
+          - externo
+        key:
+          type: string
+          maxLength: 45
+          description: Obrigatorio para aluno, organizador e admin
+        adminCode:
+          type: string
+          description: Obrigatorio quando desc = admin
+    Login:
+      type: object
+      required:
+      - senha
+      properties:
+        email:
+          type: string
+          format: email
+        identificador:
+          type: string
+          description: E-mail ou SIAPE do organizador
+        senha:
+          type: string
+    Evento:
+      type: object
+      required:
+      - nome
+      - categoria
+      - local
+      - capacidade
+      - horario
+      - data
+      properties:
+        nome:
+          type: string
+          minLength: 3
+          maxLength: 45
+        categoria:
+          type: string
+          minLength: 2
+          maxLength: 45
+        local:
+          type: string
+          minLength: 2
+          maxLength: 45
+        descricao:
+          type: string
+          maxLength: 1000
+          nullable: true
+        capacidade:
+          type: integer
+          minimum: 1
+        horario:
+          type: string
+        horarioFim:
+          type: string
+          nullable: true
+        duracao:
+          type: string
+          nullable: true
+        data:
+          type: string
+        dataFim:
+          type: string
+          nullable: true
+        dataLimiteInscricao:
+          type: string
+          nullable: true
+        cargaHoraria:
+          type: integer
+          minimum: 0
+        tags:
+          type: array
+          items:
+            type: string
+        statusEvent:
+          type: boolean
+          default: true
+    Atividade:
+      type: object
+      required:
+      - titulo
+      - capacidade
+      - eventoId
+      properties:
+        titulo:
+          type: string
+          maxLength: 45
+        descricao:
+          type: string
+          maxLength: 255
+        capacidade:
+          type: integer
+          minimum: 1
+        eventoId:
+          type: integer
+        dataAtividade:
+          type: string
+          nullable: true
+        horarioInicio:
+          type: string
+          nullable: true
+        horarioFim:
+          type: string
+          nullable: true
+    Presenca:
+      type: object
+      required:
+      - usuarioId
+      - eventoId
+      - codAtv
+      - isPresente
+      properties:
+        usuarioId:
+          type: integer
+        eventoId:
+          type: integer
+        codAtv:
+          type: integer
+        etapa:
+          type: string
+          default: Geral
+        isPresente:
+          type: boolean
+    EmailOTP:
+      type: object
+      required:
+      - email
+      properties:
+        email: &id001
+          type: string
+          format: email
+          maxLength: 90
+    VerificarOTP:
+      type: object
+      required:
+      - email
+      - codigo
+      properties:
+        email: *id001
+        codigo:
+          type: string
+          pattern: ^[0-9]{5}$
+          minLength: 5
+          maxLength: 5
+    RedefinirSenha:
+      type: object
+      required:
+      - email
+      - codigo
+      - novaSenha
+      properties:
+        email: *id001
+        codigo:
+          type: string
+          pattern: ^[0-9]{5}$
+          minLength: 5
+          maxLength: 5
+        novaSenha:
+          type: string
+          minLength: 8
+          maxLength: 100
+    LoginGoogle:
+      type: object
+      required:
+      - idToken
+      properties:
+        idToken:
+          type: string
+          minLength: 10
+    AtualizarPerfil:
+      type: object
+      properties:
+        nome:
+          type: string
+          minLength: 3
+          maxLength: 45
+        bio:
+          type: string
+          maxLength: 1000
+          nullable: true
+        featuredEventIds:
+          type: array
+          maxItems: 2
+          items: &id002
+            type: integer
+            minimum: 1
+        idioma:
+          type: string
+          maxLength: 20
+        fusoHorario:
+          type: string
+          maxLength: 60
+    AlterarSenha:
+      type: object
+      required:
+      - senhaAtual
+      - novaSenha
+      properties:
+        senhaAtual:
+          type: string
+          minLength: 1
+        novaSenha:
+          type: string
+          minLength: 8
+          maxLength: 100
+    AtualizarUsuarioAdmin:
+      type: object
+      properties:
+        nome:
+          type: string
+          minLength: 3
+          maxLength: 45
+        key:
+          type: string
+          minLength: 1
+          maxLength: 45
+    AlterarPerfilUsuario:
+      type: object
+      required:
+      - desc
+      properties:
+        desc:
+          type: string
+          enum:
+          - admin
+          - organizador
+          - aluno
+          - externo
+    AlterarStatusUsuario:
+      type: object
+      required:
+      - isActive
+      properties:
+        isActive: &id003
+          type: boolean
+        suspendedUntil:
+          type: string
+          format: date-time
+          nullable: true
+    AtualizarEvento:
+      type: object
+      properties:
+        nome:
+          type: string
+          minLength: 3
+          maxLength: 45
+        categoria:
+          type: string
+          minLength: 2
+          maxLength: 45
+        local:
+          type: string
+          minLength: 2
+          maxLength: 45
+        descricao:
+          type: string
+          maxLength: 1000
+          nullable: true
+        capacidade: *id002
+        horario:
+          type: string
+          minLength: 1
+          maxLength: 45
+        horarioFim:
+          type: string
+          maxLength: 45
+          nullable: true
+        duracao:
+          type: string
+          maxLength: 45
+          nullable: true
+        data:
+          type: string
+          minLength: 1
+          maxLength: 45
+        dataFim:
+          type: string
+          maxLength: 45
+          nullable: true
+        dataLimiteInscricao:
+          type: string
+          maxLength: 45
+          nullable: true
+        cargaHoraria:
+          type: integer
+          minimum: 0
+        tags:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 30
+        statusEvent: *id003
+    InscricaoEvento:
+      type: object
+      required:
+      - eventoId
+      properties:
+        eventoId: *id002
+        codAtv: *id002
+    VincularAtividade:
+      type: object
+      required:
+      - codAtv
+      properties:
+        codAtv: *id002
+    AtualizarAtividade:
+      type: object
+      properties:
+        titulo:
+          type: string
+          minLength: 2
+          maxLength: 45
+        descricao:
+          type: string
+          maxLength: 255
+        capacidade: *id002
+        dataAtividade:
+          type: string
+          maxLength: 45
+          nullable: true
+        horarioInicio:
+          type: string
+          maxLength: 45
+          nullable: true
+        horarioFim:
+          type: string
+          maxLength: 45
+          nullable: true
+    AtualizarPresenca:
+      type: object
+      properties:
+        isPresente: *id003
+        etapa:
+          type: string
+          minLength: 1
+          maxLength: 45
+    GerarCertificado:
+      type: object
+      required:
+      - eventoId
+      - codAtv
+      properties:
+        eventoId: *id002
+        codAtv: *id002
+        usuarioId: *id002
+    PreferenciasNotificacao:
+      type: object
+      properties:
+        email: *id003
+        sistema: *id003
+        alteracaoEvento: *id003
+    ChamadoSuporte:
+      type: object
+      required:
+      - categoria
+      - assunto
+      - descricao
+      properties:
+        categoria:
+          type: string
+          minLength: 2
+          maxLength: 45
+        assunto:
+          type: string
+          minLength: 3
+          maxLength: 120
+        descricao:
+          type: string
+          minLength: 10
+          maxLength: 2000
+  responses:
+    ErroValidacao:
+      description: Dados inválidos ou parâmetros fora do formato esperado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EnvelopeErro'
+    NaoAutorizado:
+      description: Token ausente, inválido ou expirado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EnvelopeErro'
+    AcessoNegado:
+      description: Usuário autenticado sem permissão para a operação.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EnvelopeErro'
+paths:
+  /health:
+    get:
+      summary: Liveness da API
+      responses:
+        '200':
+          description: API ativa
+  /health/ready:
+    get:
+      summary: Readiness com verificacao PostgreSQL
+      responses:
+        '200':
+          description: Banco conectado
+        '503':
+          description: Banco indisponivel
+  /auth/send-verification:
+    post:
+      summary: Enviar codigo OTP de 5 digitos para verificacao de e-mail
+      responses:
+        '200':
+          description: Codigo processado
+        '503':
+          description: SMTP nao configurado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailOTP'
+  /auth/verify-email:
+    post:
+      summary: Validar codigo OTP do e-mail
+      responses:
+        '200':
+          description: E-mail verificado
+        '400':
+          description: Codigo invalido ou expirado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificarOTP'
+  /auth/register:
+    post:
+      summary: Cadastrar usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CadastroUsuario'
+      responses:
+        '201':
+          description: Usuario cadastrado
+        '403':
+          description: Codigo de administrador incorreto
+        '409':
+          description: E-mail ou CPF ja cadastrado
+        '422':
+          description: Dados invalidos
+  /auth/login:
+    post:
+      summary: Autenticar usuario por e-mail ou SIAPE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: Autenticado com JWT e refreshToken
+        '401':
+          description: Credenciais invalidas
+  /auth/google:
+    post:
+      summary: Autenticar via Google OAuth ID Token
+      responses:
+        '200':
+          description: Autenticado
+        '503':
+          description: Google OAuth nao configurado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginGoogle'
+  /auth/refresh:
+    post:
+      summary: Rotacionar refresh token e emitir novo access token
+      responses:
+        '200':
+          description: Token renovado
+        '401':
+          description: Refresh token invalido
+  /auth/logout:
+    post:
+      security:
+      - bearerAuth: []
+      summary: Encerrar sessao atual
+      responses:
+        '200':
+          description: Sessao encerrada
+  /auth/logout-all:
+    post:
+      security:
+      - bearerAuth: []
+      summary: Encerrar todas as sessoes do usuario
+      responses:
+        '200':
+          description: Sessoes encerradas
+  /auth/sessions:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Listar dispositivos/sessoes ativas
+      responses:
+        '200':
+          description: Lista de sessoes
+  /auth/sessions/{id}:
+    delete:
+      security:
+      - bearerAuth: []
+      summary: Revogar sessao especifica
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Sessao revogada
+  /auth/forgot-password:
+    post:
+      summary: Solicitar codigo de recuperacao de senha
+      responses:
+        '200':
+          description: Solicitacao processada
+        '503':
+          description: SMTP nao configurado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailOTP'
+  /auth/verify-reset-code:
+    post:
+      summary: Validar codigo de recuperacao de senha
+      responses:
+        '200':
+          description: Codigo valido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificarOTP'
+  /auth/reset-password:
+    post:
+      summary: Redefinir senha com codigo valido
+      responses:
+        '200':
+          description: Senha redefinida
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedefinirSenha'
+  /auth/me:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Obter perfil autenticado
+      responses:
+        '200':
+          description: Perfil do usuario
+    patch:
+      security:
+      - bearerAuth: []
+      summary: Atualizar perfil proprio (nome, bio, featuredEventIds, idioma, fusoHorario)
+      responses:
+        '200':
+          description: Perfil atualizado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarPerfil'
+    delete:
+      security:
+      - bearerAuth: []
+      summary: Desativar/excluir logicamente a propria conta
+      responses:
+        '200':
+          description: Conta desativada
+  /auth/me/password:
+    put:
+      security:
+      - bearerAuth: []
+      summary: Alterar propria senha
+      responses:
+        '200':
+          description: Senha atualizada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlterarSenha'
+  /auth/me/avatar:
+    post:
+      security:
+      - bearerAuth: []
+      summary: Enviar imagem de avatar (JPG/PNG/WEBP ate 2MB)
+      responses:
+        '200':
+          description: Avatar atualizado
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - avatar
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+            description: Imagem de avatar; upload.single("avatar").
+    delete:
+      security:
+      - bearerAuth: []
+      summary: Remover avatar
+      responses:
+        '200':
+          description: Avatar removido
+  /auth/me/notificacoes:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Consultar preferencias de notificacao
+      responses:
+        '200':
+          description: Preferencias
+    put:
+      security:
+      - bearerAuth: []
+      summary: Atualizar preferencias de notificacao
+      responses:
+        '200':
+          description: Preferencias atualizadas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferenciasNotificacao'
+  /auth:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Listar usuarios paginados (Admin)
+      responses:
+        '200':
+          description: Lista de usuarios
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - admin
+          - organizador
+          - aluno
+          - externo
+      - name: ativo
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - 'true'
+          - 'false'
+      - name: nome
+        in: query
+        required: false
+        schema: &id004
+          type: string
+  /auth/active:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Listar usuarios ativos (Admin e Organizador, sem CPF)
+      responses:
+        '200':
+          description: Lista de ativos
+  /auth/buscar:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Buscar usuario por e-mail (Admin)
+      parameters:
+      - name: email
+        in: query
+        required: true
+        schema:
+          type: string
+          format: email
+      responses:
+        '200':
+          description: Usuario encontrado
+  /auth/{id}:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Consultar usuario por ID (Admin)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Usuario encontrado
+    patch:
+      security:
+      - bearerAuth: []
+      summary: Atualizar dados cadastrais pelo Admin
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Atualizado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarUsuarioAdmin'
+  /auth/{id}/role:
+    patch:
+      security:
+      - bearerAuth: []
+      summary: Alterar perfil do usuario (Admin)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Perfil atualizado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlterarPerfilUsuario'
+  /auth/{id}/status:
+    patch:
+      security:
+      - bearerAuth: []
+      summary: Ativar, desativar ou suspender usuario (Admin)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Status atualizado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlterarStatusUsuario'
+  /eventos:
+    get:
+      summary: Listar eventos com filtros, intervalo de datas, ordenacao e paginacao
+      responses:
+        '200':
+          description: Lista de eventos
+      parameters:
+      - name: nome
+        in: query
+        required: false
+        schema: *id004
+      - name: categoria
+        in: query
+        required: false
+        schema: *id004
+      - name: data
+        in: query
+        required: false
+        schema: *id004
+      - name: dataInicio
+        in: query
+        required: false
+        schema: *id004
+      - name: dataFim
+        in: query
+        required: false
+        schema: *id004
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ativo
+          - inativo
+          - todos
+      - name: organizadorId
+        in: query
+        required: false
+        schema: *id002
+      - name: page
+        in: query
+        required: false
+        schema: *id002
+      - name: limit
+        in: query
+        required: false
+        schema: *id002
+      - name: sortBy
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - id
+          - data
+          - nome
+          - capacidade
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+    post:
+      security:
+      - bearerAuth: []
+      summary: Criar evento (Organizador ou Admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Evento'
+      responses:
+        '201':
+          description: Evento criado
+  /eventos/{id}:
+    get:
+      summary: Obter evento por ID
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Evento encontrado
+    put:
+      security:
+      - bearerAuth: []
+      summary: Atualizar evento (Dono ou Admin, respeitando RN003/RN004/RN013)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Evento atualizado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarEvento'
+    delete:
+      security:
+      - bearerAuth: []
+      summary: Excluir evento (Dono ou Admin)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Evento excluido
+  /eventos/{id}/banner:
+    post:
+      security:
+      - bearerAuth: []
+      summary: Enviar banner do evento
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Banner atualizado
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - banner
+              properties:
+                banner:
+                  type: string
+                  format: binary
+            description: Imagem de banner do evento; upload.single("banner").
+  /inscricoes:
+    post:
+      security:
+      - bearerAuth: []
+      summary: Realizar inscricao transacional em evento (com atividade opcional)
+      responses:
+        '201':
+          description: Inscricao confirmada ou em lista de espera
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InscricaoEvento'
+  /inscricoes/minhas:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Listar inscricoes do usuario autenticado
+      responses:
+        '200':
+          description: Lista de inscricoes
+  /inscricoes/evento/{eventoId}:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Listar inscritos de um evento (Dono do evento ou Admin)
+      parameters:
+      - name: eventoId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Lista de inscritos
+  /inscricoes/{codInsc}:
+    delete:
+      security:
+      - bearerAuth: []
+      summary: Cancelar inscricao e promover primeiro da fila de espera (RN006)
+      parameters:
+      - name: codInsc
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Cancelada
+  /inscricoes/{codInsc}/atividades:
+    post:
+      security:
+      - bearerAuth: []
+      summary: Vincular atividade a uma inscricao confirmada
+      parameters:
+      - name: codInsc
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '201':
+          description: Vinculada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VincularAtividade'
+  /inscricoes/{codInsc}/atividades/{codAtv}:
+    delete:
+      security:
+      - bearerAuth: []
+      summary: Remover atividade da inscricao
+      parameters:
+      - name: codInsc
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: codAtv
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Desvinculada
+  /atividades:
+    post:
+      security:
+      - bearerAuth: []
+      summary: Criar atividade no evento
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Atividade'
+      responses:
+        '201':
+          description: Atividade criada
+  /atividades/evento/{eventoId}:
+    get:
+      summary: Listar atividades de um evento
+      parameters:
+      - name: eventoId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Lista de atividades
+  /atividades/{codAtv}:
+    get:
+      summary: Consultar atividade
+      parameters:
+      - name: codAtv
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Atividade
+    put:
+      security:
+      - bearerAuth: []
+      summary: Atualizar atividade (Dono ou Admin)
+      parameters:
+      - name: codAtv
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Atividade atualizada
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarAtividade'
+    delete:
+      security:
+      - bearerAuth: []
+      summary: Excluir atividade sem presencas/certificados
+      parameters:
+      - name: codAtv
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Atividade excluida
+  /presencas:
+    post:
+      security:
+      - bearerAuth: []
+      summary: Registrar presenca (upsert)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Presenca'
+      responses:
+        '201':
+          description: Presenca registrada
+    get:
+      security:
+      - bearerAuth: []
+      summary: Consultar frequencia por eventoId e codAtv opcional
+      responses:
+        '200':
+          description: Lista de presencas
+      parameters:
+      - name: eventoId
+        in: query
+        required: true
+        schema: *id002
+      - name: codAtv
+        in: query
+        required: false
+        schema: *id002
+  /presencas/evento/{eventoId}:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Listar frequencia de um evento
+      parameters:
+      - name: eventoId
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Lista de frequencia
+  /presencas/atividade/{codAtv}:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Listar frequencia de uma atividade
+      parameters:
+      - name: codAtv
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Lista de frequencia
+  /presencas/{id}:
+    put:
+      security:
+      - bearerAuth: []
+      summary: Corrigir presenca dentro do prazo RN010
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Corrigida
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarPresenca'
+    patch:
+      security:
+      - bearerAuth: []
+      summary: Corrigir parcialmente presenca dentro do prazo RN010
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Corrigida
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AtualizarPresenca'
+  /certificados/gerar:
+    post:
+      security:
+      - bearerAuth: []
+      summary: Gerar certificado (RN007/RN008)
+      responses:
+        '201':
+          description: Certificado emitido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GerarCertificado'
+  /certificados/meus:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Listar certificados do usuario autenticado
+      responses:
+        '200':
+          description: Certificados
+  /certificados/validar/{codCertif}:
+    get:
+      summary: Validar certificado publicamente (sem exposicao de CPF)
+      parameters:
+      - name: codCertif
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Valido
+  /certificados/{codCertif}/download:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Baixar PDF oficial do certificado
+      parameters:
+      - name: codCertif
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Arquivo PDF
+  /notificacoes:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Listar notificacoes do usuario
+      responses:
+        '200':
+          description: Notificacoes
+  /notificacoes/lidas:
+    patch:
+      security:
+      - bearerAuth: []
+      summary: Marcar todas notificacoes como lidas
+      responses:
+        '200':
+          description: Atualizado
+  /notificacoes/{id}:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Consultar notificacao
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Notificacao
+    delete:
+      security:
+      - bearerAuth: []
+      summary: Excluir notificacao
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Removida
+  /notificacoes/{id}/lida:
+    patch:
+      security:
+      - bearerAuth: []
+      summary: Marcar notificacao como lida
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Marcada como lida
+  /suporte:
+    post:
+      security:
+      - bearerAuth: []
+      summary: Abrir chamado de suporte
+      responses:
+        '201':
+          description: Chamado aberto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChamadoSuporte'
+  /suporte/meus:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Listar chamados do usuario
+      responses:
+        '200':
+          description: Chamados
+  /admin/metricas:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Metricas consolidadas do sistema (Admin)
+      responses:
+        '200':
+          description: Metricas
+  /admin/audit-logs:
+    get:
+      security:
+      - bearerAuth: []
+      summary: Logs de auditoria administrativa (Admin)
+      responses:
+        '200':
+          description: Logs
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        description: 'Quantidade máxima de logs; padrão informado pelo controller: 50.'

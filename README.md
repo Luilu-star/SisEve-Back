@@ -1,101 +1,18 @@
-# SisEve — Back-end
+# SisEve — Back-end (v1.1.0)
 
-Backend do SisEve, um sistema de gerenciamento de eventos acadêmicos do IFCE Campus Cedro.
-
-A aplicação disponibiliza uma API REST para gerenciamento de usuários, eventos, atividades, inscrições, controle de presença e emissão de certificados.
+API REST do **Sistema de Gerenciamento de Eventos Academicos do IFCE — Campus Cedro**.
 
 ## Tecnologias
+- Node.js 18+ & Express 5
+- PostgreSQL (biblioteca pg com pool e transacoes)
+- Autenticacao JWT Bearer + Refresh Token com rotacao e suporte opcional a cookies HttpOnly
+- Validacao com Zod 4, Rate Limiting (express-rate-limit), Helmet, CORS, Multer, Nodemailer e PDFKit
+- Testes com Vitest + Supertest
 
-- **Node.js** — ambiente de execução.
-- **Express 5** — construção da API REST.
-- **PostgreSQL** — banco de dados relacional.
-- **Neon** — hospedagem do banco de dados.
-- **pg** — comunicação com o PostgreSQL.
-- **JWT (jsonwebtoken)** — autenticação por tokens.
-- **bcrypt** — hash e verificação de senhas.
-- **Zod** — validação de dados.
-- **Helmet** — configuração de cabeçalhos HTTP.
-- **CORS** — controle de acesso entre origens.
-- **dotenv** — gerenciamento de variáveis de ambiente.
-- **Nodemon** — reinicialização automática durante o desenvolvimento.
+## Configuracao e Execucao
 
-## Estrutura do projeto
-
-```text
-SisEve-Back/
-├── src/
-│   ├── config/
-│   │   └── db.js
-│   ├── constants/
-│   │   └── roles.js
-│   ├── controllers/
-│   ├── helpers/
-│   │   ├── AppError.js
-│   │   ├── asyncHandler.js
-│   │   └── profiles.js
-│   ├── middlewares/
-│   │   ├── auth.middleware.js
-│   │   ├── errorHandler.js
-│   │   └── validate.middleware.js
-│   ├── repositories/
-│   ├── routes/
-│   ├── schemas/
-│   ├── services/
-│   ├── tests/
-│   └── validators/
-├── app.js
-├── server.js
-├── package.json
-└── README.md
-```
-
-### Organização
-
-O projeto utiliza uma organização em camadas para separar as responsabilidades:
-
-| Diretório | Responsabilidade |
-|---|---|
-| `config` | Configurações e conexão com o banco de dados. |
-| `constants` | Constantes compartilhadas, como os perfis de acesso. |
-| `controllers` | Recebimento das requisições e envio das respostas. |
-| `helpers` | Funções auxiliares e tratamento de erros. |
-| `middlewares` | Autenticação, autorização, validação e tratamento de erros. |
-| `repositories` | Consultas e operações no banco de dados. |
-| `routes` | Definição dos endpoints da API. |
-| `schemas` | Schemas de validação com Zod. |
-| `services` | Regras de negócio da aplicação. |
-| `tests` | Testes de validação e integridade. |
-| `validators` | Schemas auxiliares de validação. |
-
-O fluxo de uma requisição segue a estrutura:
-
-```text
-Route → Middleware → Controller → Service → Repository → PostgreSQL
-```
-
-## Requisitos
-
-- Node.js 18 ou superior.
-- npm.
-- PostgreSQL ou uma instância hospedada no Neon.
-
-## Instalação
-
-Clone o repositório:
-
-```bash
-git clone https://github.com/Luilu-star/SisEve-Back.git
-```
-
-Entre na pasta:
-
-```bash
-cd SisEve-Back
-```
-
-Instale as dependências:
-
-```bash
+~~~bash
+cp .env.example .env
 npm install
 ```
 
@@ -160,9 +77,14 @@ Durante o desenvolvimento, utilize:
 
 ```bash
 npm run dev
-```
+~~~
 
-A API utiliza a porta `3000` por padrão.
+## Migracoes do Banco de Dados
+Execute npm run migrate para aplicar de forma idempotente todas as migracoes em migrations/ (registradas na tabela schema_migrations):
+1. 001_initial_schema.sql — schema base do SisEve.
+2. 002_security_and_constraints.sql — indices unicos (CPF, gerencia_evento, inscricao ativa, presenca, certificado), organizadorId em Evento e campos de perfil/evento.
+3. 003_auth_sessions_and_otp.sql — tabelas email_verifications, password_resets e user_sessions.
+4. 004_activities_notifications_support_audit.sql — tabelas inscricao_atividades, notificacoes, preferencias_notificacao, suporte_chamados e audit_logs.
 
 URL base:
 
