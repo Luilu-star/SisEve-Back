@@ -88,7 +88,7 @@ exports.listarPorUsuario = async (usuarioId) => {
     '         SELECT COUNT(*)::int FROM Inscricao f WHERE f."Evento_ID" = i."Evento_ID" AND f."statusInsc" = 2 AND f."codInsc" <= i."codInsc"',
     '       ) ELSE NULL END AS posicao',
     'FROM Inscricao i JOIN Evento e ON i."Evento_ID" = e.id',
-    'WHERE i."Usuario_ID" = $1 ORDER BY i."codInsc" DESC;'
+    'WHERE i."Usuario_ID" = $1 AND i."statusInsc" != 3 ORDER BY i."codInsc" DESC;'
   ].join('\n'), [usuarioId]);
   return rows;
 };
