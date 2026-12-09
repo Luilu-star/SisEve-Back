@@ -83,7 +83,7 @@ const listarPresencasQuerySchema = z.object({
 const gerarCertificadoSchema = z.object({
   body: z.object({
     eventoId: z.number().int().positive('eventoId invalido'),
-    codAtv: z.number().int().positive('codAtv invalido'),
+    codAtv: z.number().int().positive('codAtv invalido').nullable(),
     usuarioId: z.number().int().positive('usuarioId invalido').optional()
   })
 });

@@ -10,9 +10,11 @@ const { ROLES } = require('../constants/roles');
 const { STATUS_INSCRICAO } = require('../constants/inscricaoStatus');
 const { generateCertificateCode } = require('../helpers/cryptoTokens');
 
+
 exports.gerar = async (actor, eventoId, codAtv, targetUsuarioId = null) => {
   const destinatarioId =
-    targetUsuarioId && (actor.role === ROLES.ADMIN || actor.role === ROLES.ORGANIZADOR)
+    targetUsuarioId &&
+    (actor.role === ROLES.ADMIN || actor.role === ROLES.ORGANIZADOR)
       ? targetUsuarioId
       : actor.id;
 
@@ -24,31 +26,72 @@ exports.gerar = async (actor, eventoId, codAtv, targetUsuarioId = null) => {
   const evento = await repoEventos.buscarPorId(eventoId);
   if (!evento) throw new AppError('Evento nao encontrado', 404);
 
-  const atv = await repoAtividades.buscarPorId(codAtv);
-  if (!atv || atv.Evento_ID !== eventoId) {
-    throw new AppError('Atividade nao pertence ao evento informado', 400);
+  const atividadeId = codAtv ?? null;
+  let atv = null;
+
+  if (atividadeId !== null) {
+    atv = await repoAtividades.buscarPorId(atividadeId);
+
+    if (!atv || Number(atv.Evento_ID) !== Number(eventoId)) {
+      throw new AppError('Atividade nao pertence ao evento informado', 400);
+    }
+  } else {
+    const atividadesEvento = await repoAtividades.listarPorEvento(eventoId);
+
+    if (atividadesEvento.length > 0) {
+      throw new AppError(
+        'Este evento possui atividades. Selecione uma para emitir o certificado.',
+        400
+      );
+    }
   }
 
-  const inscricao = await repoInscricoes.buscarInscricaoAtiva(destinatarioId, eventoId);
-  if (!inscricao || inscricao.statusInsc !== STATUS_INSCRICAO.CONFIRMADA) {
-    throw new AppError('Inscricao confirmada nao encontrada para este participante', 404);
+  const inscricao = await repoInscricoes.buscarInscricaoAtiva(
+    destinatarioId,
+    eventoId
+  );
+
+  if (
+    !inscricao ||
+    String(inscricao.statusInsc) !== String(STATUS_INSCRICAO.CONFIRMADA)
+  ) {
+    throw new AppError(
+      'Inscricao confirmada nao encontrada para este participante',
+      404
+    );
   }
 
-  const presenca = await repoPresenca.verificarPresenca(destinatarioId, eventoId, codAtv);
+  const presenca = await repoPresenca.verificarPresenca(
+    destinatarioId,
+    eventoId,
+    atividadeId
+  );
+
   if (!presenca) {
-    throw new AppError('Certificado nao disponivel: presenca nao confirmada nesta atividade (RN007)', 400);
+    throw new AppError(
+      atividadeId !== null
+        ? 'Certificado nao disponivel: presenca nao confirmada nesta atividade (RN007)'
+        : 'Certificado nao disponivel: presenca geral no evento nao confirmada (RN007)',
+      400
+    );
   }
 
-  const jaEmitido = await repo.buscarExistente(destinatarioId, eventoId, codAtv);
+  const jaEmitido = await repo.buscarExistente(
+    destinatarioId,
+    eventoId,
+    atividadeId
+  );
+
   if (jaEmitido) {
     return await repo.buscarPorCodigoOuId(jaEmitido.codCertif);
   }
 
   const dataEmissao = new Date().toLocaleDateString('pt-BR');
   const codigoValidacao = generateCertificateCode();
+
   const emitido = await repo.emitir({
     dataEmissao,
-    codAtv,
+    codAtv: atividadeId,
     codInsc: inscricao.codInsc,
     eventoId,
     usuarioId: destinatarioId,
@@ -56,31 +99,51 @@ exports.gerar = async (actor, eventoId, codAtv, targetUsuarioId = null) => {
     cargaHoraria: evento.cargaHoraria || 0
   });
 
+  const descricaoCertificado = atv
+    ? 'da atividade "' + atv.titulo + '"'
+    : 'de participação geral no evento';
+
   await notifRepo.criarParaUsuarios({
     usuarioIds: [destinatarioId],
     eventoId,
     tipo: 'CERTIFICADO_DISPONIVEL',
     titulo: 'Certificado disponivel: ' + evento.nome,
-    mensagem: 'Seu certificado da atividade "' + atv.titulo + '" foi emitido. Codigo: ' + codigoValidacao
+    mensagem:
+      'Seu certificado ' + descricaoCertificado +
+      ' foi emitido. Codigo: ' + codigoValidacao
   });
 
   return await repo.buscarPorCodigoOuId(emitido.codCertif);
 };
 
+
 exports.validar = async (codigoOuId) => {
   const cert = await repo.buscarPorCodigoOuId(codigoOuId);
-  if (!cert) throw new AppError('Certificado nao encontrado ou invalido', 404);
+
+  if (!cert) {
+    throw new AppError('Certificado nao encontrado ou invalido', 404);
+  }
+
   return {
     valido: true,
-    codCertif: cert.codCertif,
+    codCertif: String(cert.codCertif),
     codigoValidacao: cert.codigoValidacao,
-    dataEmissao: cert.dataEmissao,
+    mensagem: 'Certificado autêntico, emitido e registrado no SisEve.',
+
+    participanteNome: cert.participante_nome,
+
+    eventoNome: cert.evento_nome,
+    eventoLocal: cert.evento_local,
+    eventoData: cert.evento_data,
+
+    atividadeNome: cert.atividade_titulo || null,
+    atividadeDescricao: cert.atividade_descricao || null,
+
+    tipoCertificado: cert.codAtv !== null ? 'atividade' : 'geral',
     cargaHoraria: cert.cargaHoraria,
-    participante_nome: cert.participante_nome,
-    evento_nome: cert.evento_nome,
-    evento_data: cert.evento_data,
-    evento_local: cert.evento_local,
-    atividade_titulo: cert.atividade_titulo
+
+    dataEmissao: cert.dataEmissao,
+    instituicaoEmissora: 'Instituto Federal do Ceará — Campus Cedro'
   };
 };
 
@@ -114,8 +177,21 @@ exports.gerarPdfBuffer = async (codigoOuId, actor) => {
     doc.fillColor('#141B16').fontSize(32).text('CERTIFICADO DE PARTICIPACAO', { align: 'center' });
     doc.moveDown(1.4);
 
+    const textoCertificado = cert.codAtv
+  ? 'Certificamos que ' + cert.participante_nome +
+    ' participou da atividade "' + cert.atividade_titulo +
+    '" durante o evento "' + cert.evento_nome +
+    '", realizado em ' + cert.evento_local +
+    ' na data de ' + cert.evento_data +
+    (cert.cargaHoraria ? ', com carga horaria de ' + cert.cargaHoraria + 'h.' : '.')
+  : 'Certificamos que ' + cert.participante_nome +
+    ' participou do evento "' + cert.evento_nome +
+    '", realizado em ' + cert.evento_local +
+    ' na data de ' + cert.evento_data +
+    (cert.cargaHoraria ? ', com carga horaria de ' + cert.cargaHoraria + 'h.' : '.');
+
     doc.fontSize(15).fillColor('#2B2B2B').text(
-      'Certificamos que ' + cert.participante_nome + ' participou da atividade "' + cert.atividade_titulo + '" durante o evento "' + cert.evento_nome + '", realizado em ' + cert.evento_local + ' na data de ' + cert.evento_data + (cert.cargaHoraria ? ', com carga horaria de ' + cert.cargaHoraria + 'h.' : '.'),
+      textoCertificado,
       { align: 'center', lineGap: 6 }
     );
 
