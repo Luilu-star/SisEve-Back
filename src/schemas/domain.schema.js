@@ -59,7 +59,7 @@ const registrarPresencaSchema = z.object({
   body: z.object({
     usuarioId: z.number().int().positive('usuarioId invalido'),
     eventoId: z.number().int().positive('eventoId invalido'),
-    codAtv: z.number().int().positive('codAtv invalido'),
+    codAtv: z.number().int().positive('codAtv invalido').nullable(),
     etapa: z.string().trim().min(1).max(45).optional().default('Geral'),
     isPresente: z.boolean()
   })

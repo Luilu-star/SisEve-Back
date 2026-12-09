@@ -93,15 +93,67 @@ exports.listarPorUsuario = async (usuarioId) => {
   return rows;
 };
 
+
+
 exports.listarPorEvento = async (eventoId) => {
   const { rows } = await pool.query([
-    'SELECT i."codInsc", i."dataInsc", i."statusInsc",',
-    '       u.id AS usuario_id, u.nome, u.email, tu."desc", tu."key"',
-    'FROM Inscricao i JOIN Usuarios u ON i."Usuario_ID" = u.id',
+    'SELECT',
+    '  i."codInsc",',
+    '  i."dataInsc",',
+    '  i."statusInsc",',
+    '  i."Evento_ID" AS evento_id,',
+    '  i."Usuario_ID" AS usuario_id,',
+    '  u.nome,',
+    '  u.email,',
+    '  tu."desc",',
+    '  tu."key",',
+    '  COALESCE((',
+    '    SELECT json_agg(',
+    '      json_build_object(',
+    '        \'codAtv\', a."codAtv",',
+    '        \'titulo\', a.titulo,',
+    '        \'descricao\', a.descricao,',
+    '        \'capacidade\', a.capacidade,',
+    '        \'eventoId\', a."Evento_ID",',
+    '        \'dataAtividade\', a."dataAtividade",',
+    '        \'horarioInicio\', a."horarioInicio",',
+    '        \'horarioFim\', a."horarioFim"',
+    '      )',
+    '    )',
+    '    FROM inscricao_atividades ia',
+    '    INNER JOIN Atividades a ON a."codAtv" = ia."codAtv"',
+    '    WHERE ia."codInsc" = i."codInsc"',
+    '  ), \'[]\'::json) AS atividades',
+    'FROM Inscricao i',
+    'JOIN Usuarios u ON i."Usuario_ID" = u.id',
     'LEFT JOIN tipo_usuario tu ON tu."Usuario_ID" = u.id',
-    'WHERE i."Evento_ID" = $1 ORDER BY i."statusInsc" ASC, i."codInsc" ASC;'
+    'WHERE i."Evento_ID" = $1',
+    'ORDER BY i."statusInsc" ASC, i."codInsc" ASC;'
   ].join('\n'), [eventoId]);
+
   return rows;
+};
+
+
+exports.possuiVinculoAtividade = async (usuarioId, eventoId, codAtv) => {
+  const { rows } = await pool.query(
+    `
+      SELECT EXISTS (
+        SELECT 1
+        FROM Inscricao i
+        INNER JOIN inscricao_atividades ia
+          ON ia."codInsc" = i."codInsc"
+        WHERE i."Usuario_ID" = $1
+          AND i."Evento_ID" = $2
+          AND i."codInsc" = ia."codInsc"
+          AND i."statusInsc" = $3
+          AND ia."codAtv" = $4
+      ) AS vinculado;
+    `,
+    [usuarioId, eventoId, STATUS_INSCRICAO.CONFIRMADA, codAtv]
+  );
+
+  return rows[0].vinculado;
 };
 
 exports.listarUsuariosAtivosPorEvento = async (eventoId, client = pool) => {
