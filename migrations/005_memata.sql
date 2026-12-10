@@ -13,7 +13,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_presenca_geral_unica
   ON atividade_presenca ("Usuario_ID", "Evento_ID", "etapa")
   WHERE "codAtv" IS NULL;
 
-ALTER TABLE "Certificado"
+ALTER TABLE "certificado"
   ALTER COLUMN "codAtv" DROP NOT NULL;
 
 COMMIT;

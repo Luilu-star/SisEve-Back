@@ -16,6 +16,176 @@ const {
 } = require('../helpers/cryptoTokens');
 const { removeUploadedImage, saveValidatedImage } = require('../middlewares/upload.middleware');
 
+
+function buildOtpEmail({ titulo, descricao, codigo, validade, tipo }) {
+  return `
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>${titulo} - SisEve</title>
+      </head>
+
+      <body style="
+        margin: 0;
+        padding: 35px 15px;
+        background-color: #f1f5f2;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #26352c;
+      ">
+        <table
+          role="presentation"
+          width="100%"
+          cellspacing="0"
+          cellpadding="0"
+          border="0"
+          style="max-width: 580px; margin: 0 auto;"
+        >
+          <tr>
+            <td align="center" style="padding-bottom: 22px;">
+              <div style="
+                font-size: 34px;
+                font-weight: 800;
+                letter-spacing: -1.5px;
+              ">
+                <span style="color: #00a960;">Sis</span><span style="color: #c00000;">Eve</span>
+              </div>
+
+              <div style="
+                margin-top: 4px;
+                color: #68776d;
+                font-size: 12px;
+                letter-spacing: 2px;
+              ">
+                IFCE
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="
+              background-color: #ffffff;
+              border: 1px solid #e0eae3;
+              border-top: 5px solid #00a960;
+              border-radius: 12px;
+              padding: 38px 32px;
+            ">
+              <h1 style="
+                margin: 0 0 14px;
+                color: #025b36;
+                font-size: 23px;
+                text-align: center;
+              ">
+                ${titulo}
+              </h1>
+
+              <p style="
+                margin: 0 0 25px;
+                color: #59665d;
+                font-size: 15px;
+                line-height: 1.7;
+                text-align: center;
+              ">
+                ${descricao}
+              </p>
+
+              <div style="
+                background-color: #f0f8f2;
+                border: 1px solid #d5eadb;
+                border-radius: 10px;
+                padding: 22px 12px;
+                text-align: center;
+              ">
+                <p style="
+                  margin: 0 0 12px;
+                  color: #526359;
+                  font-size: 12px;
+                  font-weight: bold;
+                  letter-spacing: 1.5px;
+                  text-transform: uppercase;
+                ">
+                  Seu código de ${tipo}
+                </p>
+
+                <div style="
+                  color: #025b36;
+                  font-size: 36px;
+                  font-weight: 800;
+                  letter-spacing: 12px;
+                  padding-left: 12px;
+                ">
+                  ${codigo}
+                </div>
+              </div>
+
+              <p style="
+                margin: 22px 0 0;
+                color: #59665d;
+                font-size: 14px;
+                line-height: 1.6;
+                text-align: center;
+              ">
+                Este código é válido por
+                <strong style="color: #025b36;">${validade}</strong>.
+                Utilize-o na tela do SisEve para continuar.
+              </p>
+
+              <div style="
+                margin-top: 28px;
+                padding-top: 20px;
+                border-top: 1px solid #e8eee9;
+              ">
+                <p style="
+                  margin: 0;
+                  color: #7b867e;
+                  font-size: 12px;
+                  line-height: 1.6;
+                  text-align: center;
+                ">
+                  Se você não solicitou este código, ignore este e-mail.
+                  Não compartilhe seu código com ninguém.
+                </p>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td align="center" style="padding: 22px 10px;">
+              <p style="
+                margin: 0 0 6px;
+                color: #025b36;
+                font-size: 13px;
+                font-weight: bold;
+              ">
+                SisEve • IFCE
+              </p>
+
+              <p style="
+                margin: 0;
+                color: #89948c;
+                font-size: 11px;
+                line-height: 1.5;
+              ">
+                Sistema de Gerenciamento de Eventos Científicos<br>
+                Instituto Federal do Ceará
+              </p>
+
+              <p style="
+                margin: 14px 0 0;
+                color: #a0aaa3;
+                font-size: 10px;
+              ">
+                Mensagem automática. Por favor, não responda.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </body>
+    </html>
+  `;
+}
+
 function buildAuthToken(user, sessionId) {
   const payload = {
     id: user.id,
@@ -94,9 +264,19 @@ exports.enviarCodigoVerificacao = async (email) => {
   });
   await sendEmail({
     to: email,
-    subject: 'SisEve IFCE — Codigo de verificacao',
-    text: 'Seu codigo de verificacao de 5 digitos no SisEve e: ' + otp + ' (valido por 10 minutos).',
-    html: '<p>Seu código de verificação do <strong>SisEve</strong> é: <strong>' + otp + '</strong>.</p>'
+    subject: 'SisEve IFCE — Verificação de e-mail',
+    text:
+      'Seu código de verificação do SisEve é: ' +
+      otp +
+      '. Ele é válido por 10 minutos. Não compartilhe este código.',
+    html: buildOtpEmail({
+      titulo: 'Verifique seu e-mail',
+      descricao:
+        'Estamos quase lá! Utilize o código abaixo para confirmar seu endereço de e-mail e continuar seu cadastro no SisEve.',
+      codigo: otp,
+      validade: '10 minutos',
+      tipo: 'verificação'
+    })
   });
   return { mensagem: 'Codigo de verificacao enviado para o e-mail informado.' };
 };
@@ -220,12 +400,24 @@ exports.solicitarRecuperacaoSenha = async (email) => {
   const otp = generateFiveDigitOtp();
   await otpRepo.invalidarResetsAnteriores(email);
   await otpRepo.criarResetSenha({ usuarioId: user.id, email, otpHash: hashSha256(otp), expiresAt: new Date(Date.now() + 15 * 60 * 1000) });
+  
   await sendEmail({
     to: user.email,
-    subject: 'SisEve IFCE — Recuperacao de senha',
-    text: 'Seu codigo de recuperação de senha é: ' + otp + ' (valido por 15 minutos).',
-    html: '<p>Codigo de recuperação do <strong>SisEve</strong>: <strong>' + otp + '</strong>.</p>'
+    subject: 'SisEve IFCE — Recuperação de senha',
+    text:
+      'Seu código para recuperação de senha do SisEve é: ' +
+      otp +
+      '. Ele é válido por 15 minutos. Se não solicitou esta alteração, ignore este e-mail.',
+    html: buildOtpEmail({
+      titulo: 'Recuperação de senha',
+      descricao:
+        'Recebemos uma solicitação para redefinir sua senha. Utilize o código abaixo para prosseguir com a recuperação da sua conta.',
+      codigo: otp,
+      validade: '15 minutos',
+      tipo: 'recuperação'
+    })
   });
+
   return { mensagem: 'Se o e-mail estiver cadastrado, enviaremos um codigo de recuperacao.' };
 };
 
