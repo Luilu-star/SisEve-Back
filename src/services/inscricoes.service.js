@@ -36,13 +36,13 @@ exports.inscrever = async (usuarioId, eventoId, codAtv = null) => {
     if (!evento) throw new AppError('Evento nao encontrado', 404);
 
     if (!evento.statusEvent) {
-      throw new AppError('Este evento esta com inscricoes encerradas ou cancelado (RN001/RN004)', 400);
+      throw new AppError('Este evento esta com inscricoes encerradas ou cancelado', 400);
     }
     if (evento.dataLimiteInscricao && isPastDeadline(evento.dataLimiteInscricao)) {
-      throw new AppError('O prazo limite de inscricoes para este evento encerrou (RN002)', 400);
+      throw new AppError('O prazo limite de inscricoes para este evento encerrou', 400);
     }
     if (hasEventStarted(evento.data, evento.horario)) {
-      throw new AppError('Nao e possivel se inscrever em um evento que ja iniciou (RN001)', 400);
+      throw new AppError('Nao e possivel se inscrever em um evento que ja iniciou', 400);
     }
 
     const jaInscrito = await repo.buscarInscricaoAtiva(usuarioId, eventoId, client);
@@ -71,7 +71,7 @@ exports.inscrever = async (usuarioId, eventoId, codAtv = null) => {
 
     if (vagasOcupadas >= evento.capacidade) {
       statusInsc = STATUS_INSCRICAO.FILA_ESPERA;
-      statusTexto = 'Vagas esgotadas. Alocado na Lista de Espera (RF-006 / RN002)';
+      statusTexto = 'Vagas esgotadas. Alocado na Lista de Espera';
     }
 
     inscricao = await repo.criar({ usuarioId, eventoId, statusInsc }, client);
@@ -116,7 +116,7 @@ exports.vincularAtividade = async (usuarioId, codInsc, codAtv) => {
   }
   const existentes = await repo.listarAtividadesDaInscricao(codInsc);
   if (checarConflitoAtividade(atividade, existentes)) {
-    throw new AppError('Conflito de horario com outra atividade ja selecionada (RN011)', 409);
+    throw new AppError('Conflito de horario com outra atividade ja selecionada', 409);
   }
   const ocupadas = await repo.contarInscritosAtividade(codAtv);
   if (ocupadas >= atividade.capacidade) {
@@ -188,7 +188,7 @@ exports.cancelar = async (usuarioId, codInsc, perfilUsuario) => {
       eventoId: promovido.Evento_ID,
       tipo: 'SEGUNDA_CHAMADA',
       titulo: 'Vaga confirmada! (Segunda chamada)',
-      mensagem: 'Uma vaga foi aberta no evento "' + (evento ? evento.nome : '') + '" e sua inscricao foi confirmada (RN006).'
+      mensagem: 'Uma vaga foi aberta no evento "' + (evento ? evento.nome : '') + '" e sua inscricao foi confirmada.'
     });
   }
 

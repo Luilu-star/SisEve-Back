@@ -79,8 +79,8 @@ exports.gerar = async (actor, eventoId, codAtv, targetUsuarioId = null) => {
   if (!presenca) {
     throw new AppError(
       atividadeId !== null
-        ? 'Certificado nao disponivel: presenca nao confirmada nesta atividade (RN007)'
-        : 'Certificado nao disponivel: presenca geral no evento nao confirmada (RN007)',
+        ? 'Certificado nao disponivel: presenca nao confirmada nesta atividade'
+        : 'Certificado nao disponivel: presenca geral no evento nao confirmada',
       400
     );
   }

@@ -23,7 +23,7 @@ function verificarPrazoCorrecao(evento) {
 
   if (Date.now() > limite.getTime()) {
     throw new AppError(
-      'Prazo institucional (' + diasPrazo + ') dias para alteracao de presenca expirado (RN010)',
+      'Prazo institucional (' + diasPrazo + ') dias para alteracao de presenca expirado',
       400
     );
   }
@@ -58,7 +58,7 @@ async function verificarInscricaoConfirmada(usuarioId, eventoId) {
 
   if (!inscricao || inscricao.statusInsc !== STATUS_INSCRICAO.CONFIRMADA) {
     throw new AppError(
-      'Nao e permitido registrar frequencia para usuarios sem inscricao confirmada (RN009)',
+      'Nao e permitido registrar frequencia para usuarios sem inscricao confirmada',
       400
     );
   }
@@ -130,7 +130,7 @@ async function verificarConflitoHorario(usuarioId, codAtv, atividade) {
         fimAnterior
       )) {
         throw new AppError(
-          'Participante ja possui presenca em outra atividade no mesmo horario (RN011)',
+          'Participante ja possui presenca em outra atividade no mesmo horario',
           400
         );
       }

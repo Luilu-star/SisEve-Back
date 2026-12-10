@@ -39,7 +39,7 @@ exports.update = async (id, dados, usuario) => {
     const mudouData = dados.data !== undefined && dados.data !== atual.data;
     const mudouHorario = dados.horario !== undefined && dados.horario !== atual.horario;
     if (mudouData || mudouHorario) {
-      throw new AppError('Evento ja iniciado nao pode ter data ou horario alterados (RN003)', 400);
+      throw new AppError('Evento ja iniciado nao pode ter data ou horario alterados', 400);
     }
   }
 
@@ -69,7 +69,7 @@ exports.update = async (id, dados, usuario) => {
       eventoId: id,
       tipo: 'EVENTO_CANCELADO',
       titulo: 'Evento cancelado: ' + atualizado.nome,
-      mensagem: 'O evento "' + atualizado.nome + '" foi cancelado e sua inscricao foi encerrada (RN004).'
+      mensagem: 'O evento "' + atualizado.nome + '" foi cancelado e sua inscricao foi encerrada.'
     });
   } else if (inscritosIds.length > 0) {
     // RN013: Notificar sobre alteracoes de data, horario ou local
@@ -84,7 +84,7 @@ exports.update = async (id, dados, usuario) => {
         eventoId: id,
         tipo: 'EVENTO_ALTERADO',
         titulo: 'Alteracao no evento: ' + atualizado.nome,
-        mensagem: 'Novas informacoes: ' + atualizado.data + ' as ' + atualizado.horario + ' — ' + atualizado.local + ' (RN013).'
+        mensagem: 'Novas informacoes: ' + atualizado.data + ' as ' + atualizado.horario + ' — ' + atualizado.local
       });
     }
   }
